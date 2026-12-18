@@ -1,0 +1,20 @@
+{
+  "model_version": "v1.0.0-synthetic-logreg-150k",
+  "model_type": "StandardScaler + LogisticRegression",
+  "features": [
+    "monthly_income",
+    "monthly_obligations",
+    "requested_emi_to_income_ratio",
+    "repayment_history_ratio",
+    "existing_debt_to_income_ratio"
+  ],
+  "n_rows": 150000,
+  "random_seed": 42,
+  "metrics": {
+    "accuracy": 0.9058,
+    "roc_auc": 0.9717,
+    "f1": 0.9207
+  },
+  "training_time_sec": 0.441,
+  "trained_at": "2026-12-18T16:16:25.148514+00:00"
+}
