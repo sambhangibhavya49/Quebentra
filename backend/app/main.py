@@ -1,9 +1,21 @@
 """FastAPI application for FINFORGE Checkpoint A."""
 
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="FINFORGE API", version="0.1.0")
+from app.auth import verify_role
+from app.risk_service import RiskPredictRequest, evaluate_and_persist_risk, init_risk_model
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_risk_model()
+    yield
+
+
+app = FastAPI(title="FINFORGE API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,14 +36,33 @@ def demo_role():
     return {"status": "stub", "endpoint": "/auth/demo-role"}
 
 
+def _require_borrower(x_demo_role: str | None = Header(default=None)) -> str:
+    return verify_role("borrower", x_demo_role=x_demo_role)
+
+
+def _require_lender(x_demo_role: str | None = Header(default=None)) -> str:
+    return verify_role("lender", x_demo_role=x_demo_role)
+
+
 @app.post("/applications")
-def create_application():
-    return {"status": "stub", "endpoint": "/applications"}
+def create_application(
+    payload: RiskPredictRequest,
+    _role: str = Depends(_require_borrower),
+):
+    risk_result = evaluate_and_persist_risk(payload)
+    return {
+        "status": "submitted",
+        "loan_id": payload.loan_id,
+        "risk_assessment": risk_result["risk_assessment"],
+    }
 
 
 @app.post("/risk/predict")
-def predict_risk():
-    return {"status": "stub", "endpoint": "/risk/predict"}
+def predict_risk(
+    payload: RiskPredictRequest,
+    _role: str = Depends(_require_lender),
+):
+    return evaluate_and_persist_risk(payload)
 
 
 @app.post("/loans/{loan_id}/decision")
