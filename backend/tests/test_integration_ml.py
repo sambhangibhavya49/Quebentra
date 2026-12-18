@@ -34,7 +34,7 @@ def test_borrower_application_triggers_risk_assessment():
     body = res.json()
     assert body["status"] == "submitted"
     assert set(body["risk_assessment"].keys()) == EXPECTED_RISK_ASSESSMENT_KEYS
-    assert body["risk_assessment"]["risk_band"] == "Low"
+    assert body["risk_assessment"]["risk_band"] == "LOW"
 
 
 def test_lender_risk_predict_low_and_high_risk():
@@ -72,8 +72,8 @@ def test_lender_risk_predict_low_and_high_risk():
     low_data = res_low.json()
     high_data = res_high.json()
 
-    assert low_data["risk_band"] == "Low"
-    assert high_data["risk_band"] == "High"
+    assert low_data["risk_band"] == "LOW"
+    assert high_data["risk_band"] == "HIGH"
     assert high_data["risk_probability"] > low_data["risk_probability"]
     assert "model_type" in low_data
     assert "test_metric" in low_data

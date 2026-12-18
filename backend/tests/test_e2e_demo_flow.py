@@ -36,7 +36,7 @@ def test_e2e_demo_flow():
     )
     assert res_risk.status_code == 200
     risk_data = res_risk.json()
-    assert risk_data["risk_band"] == "Low"
+    assert risk_data["risk_band"] == "LOW"
     assert "model_type" in risk_data
     assert "test_metric" in risk_data
     assert len(risk_data["explanation"]) == 3

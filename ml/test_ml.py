@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from predict import load_model_bundle
 from router import app
-from train_model import MODEL_PATH, train_and_save
+from train import MODEL_PATH, train_and_save
 
 client = TestClient(app)
 
@@ -34,7 +34,7 @@ def test_predict_low_risk_and_high_risk():
     res_low = client.post("/risk/predict", json=low_risk_payload)
     assert res_low.status_code == 200
     data_low = res_low.json()
-    assert data_low["risk_band"] == "Low"
+    assert data_low["risk_band"] == "LOW"
     assert 0.0 <= data_low["risk_probability"] <= 1.0
     assert len(data_low["explanation"]) == 3
     assert data_low["risk_assessment"]["loan_id"] == "loan_low_001"
@@ -50,6 +50,6 @@ def test_predict_low_risk_and_high_risk():
     res_high = client.post("/risk/predict", json=high_risk_payload)
     assert res_high.status_code == 200
     data_high = res_high.json()
-    assert data_high["risk_band"] == "High"
+    assert data_high["risk_band"] == "HIGH"
     assert data_high["risk_probability"] > data_low["risk_probability"]
     assert "synthetic demo data" in data_high["disclaimer"].lower()

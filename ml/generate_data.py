@@ -1,7 +1,7 @@
-"""Synthetic dataset generator for FINFORGE AI/ML risk scoring.
+"""Vectorized synthetic dataset generator for FINFORGE (150,000 rows).
 
-Generates 800 synthetic rows using ONLY non-sensitive financial/repayment features.
-Labels are synthetic demo labels (not real credit policy).
+Uses ONLY non-sensitive financial and repayment features.
+Labels (LOW, MEDIUM, HIGH) are synthetic demonstration labels only.
 """
 
 from pathlib import Path
@@ -17,9 +17,11 @@ FEATURES = [
     "existing_debt_to_income_ratio",
 ]
 
+DATA_PATH = Path(__file__).parent / "data" / "synthetic_loans.csv"
 
-def generate_synthetic_data(n_rows: int = 800, seed: int = 42) -> pd.DataFrame:
-    """Generate synthetic non-sensitive financial data with fixed random seed."""
+
+def generate_synthetic_data(n_rows: int = 150_000, seed: int = 42) -> pd.DataFrame:
+    """Generate reproducible synthetic non-sensitive financial data."""
     rng = np.random.default_rng(seed)
 
     monthly_income = rng.integers(25_000, 250_000, size=n_rows).astype(float)
@@ -36,6 +38,12 @@ def generate_synthetic_data(n_rows: int = 800, seed: int = 42) -> pd.DataFrame:
         + rng.normal(0.0, 0.25, size=n_rows)
         + 1.1
     )
+
+    risk_band = np.where(
+        risk_signal < -0.35,
+        "LOW",
+        np.where(risk_signal < 0.35, "MEDIUM", "HIGH"),
+    )
     risk_label = (risk_signal > 0.0).astype(int)
 
     return pd.DataFrame(
@@ -45,15 +53,15 @@ def generate_synthetic_data(n_rows: int = 800, seed: int = 42) -> pd.DataFrame:
             "requested_emi_to_income_ratio": requested_emi_to_income_ratio,
             "repayment_history_ratio": repayment_history_ratio,
             "existing_debt_to_income_ratio": existing_debt_to_income_ratio,
+            "risk_band": risk_band,
             "synthetic_demo_risk_label": risk_label,
         }
     )
 
 
 if __name__ == "__main__":
-    df = generate_synthetic_data(n_rows=800, seed=42)
-    out_path = Path(__file__).parent / "artifacts" / "synthetic_data.csv"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out_path, index=False)
-    print(f"Generated {len(df)} synthetic rows -> {out_path}")
-    print(df.head())
+    df = generate_synthetic_data(n_rows=150_000, seed=42)
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(DATA_PATH, index=False)
+    print(f"Generated {len(df):,} synthetic rows -> {DATA_PATH}")
+    print(df["risk_band"].value_counts().to_dict())

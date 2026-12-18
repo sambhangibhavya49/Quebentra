@@ -10,7 +10,7 @@ import pandas as pd
 from pydantic import BaseModel, Field
 
 from generate_data import FEATURES
-from train_model import METADATA_PATH, MODEL_PATH, train_and_save
+from train import METADATA_PATH, MODEL_PATH, train_and_save
 
 DISCLAIMER_TEXT = (
     "Outputs use synthetic demo data only and are not real credit policy. "
@@ -37,7 +37,7 @@ class RiskAssessmentRecord(BaseModel):
     loan_id: str
     model_version: str
     risk_probability: float
-    risk_band: Literal["Low", "Medium", "High"]
+    risk_band: Literal["LOW", "MEDIUM", "HIGH"]
     explanation_json: list[FactorContribution]
     evaluated_at: str
 
@@ -46,7 +46,7 @@ class RiskPredictResponse(BaseModel):
     loan_id: str
     model_version: str
     risk_probability: float
-    risk_band: Literal["Low", "Medium", "High"]
+    risk_band: Literal["LOW", "MEDIUM", "HIGH"]
     test_metric: dict[str, float]
     explanation: list[FactorContribution]
     disclaimer: str
@@ -63,12 +63,12 @@ def load_model_bundle() -> tuple[object, dict]:
     return pipeline, metadata
 
 
-def _classify_band(prob: float) -> Literal["Low", "Medium", "High"]:
+def _classify_band(prob: float) -> Literal["LOW", "MEDIUM", "HIGH"]:
     if prob < 0.35:
-        return "Low"
+        return "LOW"
     if prob < 0.65:
-        return "Medium"
-    return "High"
+        return "MEDIUM"
+    return "HIGH"
 
 
 def predict_risk(req: RiskPredictRequest) -> RiskPredictResponse:
