@@ -1,0 +1,64 @@
+{
+  "Application": {
+    "application_id": "app_001",
+    "borrower_id": "usr_borrower_001",
+    "requested_amount_paise": 50000000,
+    "tenure_months": 24,
+    "purpose": "WORKING_CAPITAL",
+    "monthly_income_paise": 12000000,
+    "monthly_obligations_paise": 3000000,
+    "repayment_history_ratio": 0.96,
+    "created_at": "2026-12-18T10:00:00Z"
+  },
+  "RiskPrediction": {
+    "application_id": "app_001",
+    "risk_score": 0.18,
+    "risk_band": "LOW",
+    "recommended_apr_percent": "12.50",
+    "model_version": "v0.1-stub",
+    "predicted_at": "2026-12-18T10:01:00Z"
+  },
+  "KFS": {
+    "kfs_id": "kfs_001",
+    "loan_id": "loan_001",
+    "version": 1,
+    "principal_paise": 50000000,
+    "apr_percent": "12.50",
+    "tenure_months": 24,
+    "emi_paise": 2365370,
+    "processing_fee_paise": 500000,
+    "total_repayable_paise": 57268880,
+    "ipfs_cid": "QmStubKfsCid001",
+    "sha256_hash": "0000000000000000000000000000000000000000000000000000000000000001"
+  },
+  "BorrowerAcceptance": {
+    "acceptance_id": "acc_001",
+    "loan_id": "loan_001",
+    "kfs_id": "kfs_001",
+    "borrower_id": "usr_borrower_001",
+    "accepted": true,
+    "signature_hash": "0xstubsignaturehash001",
+    "accepted_at": "2026-12-18T10:05:00Z"
+  },
+  "FinalAgreement": {
+    "agreement_id": "agr_001",
+    "loan_id": "loan_001",
+    "principal_paise": 50000000,
+    "apr_percent": "12.50",
+    "tenure_months": 24,
+    "emi_paise": 2365370,
+    "processing_fee_paise": 500000,
+    "ipfs_cid": "QmStubAgreementCid001",
+    "sha256_hash": "0000000000000000000000000000000000000000000000000000000000000002",
+    "uploaded_at": "2026-12-18T10:10:00Z"
+  },
+  "VerificationResult": {
+    "verification_id": "ver_001",
+    "loan_id": "loan_001",
+    "status": "PASS",
+    "mismatches": [],
+    "kfs_hash": "0000000000000000000000000000000000000000000000000000000000000001",
+    "agreement_hash": "0000000000000000000000000000000000000000000000000000000000000002",
+    "verified_at": "2026-12-18T10:11:00Z"
+  }
+}

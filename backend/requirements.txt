@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pydantic
+supabase
+web3
+requests
+python-dotenv
+pytest
