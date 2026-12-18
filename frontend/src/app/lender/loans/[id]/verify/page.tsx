@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 
-export default function LegacyLenderVerifyRedirect({
+export default async function LegacyLenderVerifyRedirect({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  redirect(`/verify/${params.id}`);
+  const { id } = await params;
+  redirect(`/verify/${id}`);
 }

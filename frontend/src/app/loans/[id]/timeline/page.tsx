@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 
-export default function LegacyLoanTimelineRedirect({
+export default async function LegacyLoanTimelineRedirect({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  redirect(`/audit/${params.id}`);
+  const { id } = await params;
+  redirect(`/audit/${id}`);
 }

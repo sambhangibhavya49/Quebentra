@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 
-export default function LegacyBorrowerLoanRedirect({
+export default async function LegacyBorrowerLoanRedirect({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  redirect(`/borrower/dashboard/${params.id}`);
+  const { id } = await params;
+  redirect(`/borrower/dashboard/${id}`);
 }
