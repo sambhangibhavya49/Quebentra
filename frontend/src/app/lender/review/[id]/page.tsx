@@ -47,8 +47,18 @@ export default function LenderReviewDetailPage() {
     setRiskLoading(true);
     setErrorMsg(null);
     try {
-      const res = await lendingApi.predictRisk({ application_id: loanId });
-      const raw = res as unknown as { status?: string };
+      const appData = await lendingApi.getApplication(loanId);
+      setPrincipalInr(appData.requested_amount);
+      setTenureMonths(appData.tenure_months);
+
+      const res = await lendingApi.predictRisk(appData);
+      const raw = res as unknown as {
+        status?: string;
+        risk_probability?: number;
+        test_metric?: Record<string, number> | string;
+        explanation?: Array<{ feature: string; impact: number; direction: string }>;
+        risk_assessment?: { evaluated_at?: string };
+      };
       if (raw.status === "stub") {
         setStubNotice(true);
         setPrediction({
@@ -59,36 +69,29 @@ export default function LenderReviewDetailPage() {
           model_version: "v1.0-logreg",
           model_type: "LogisticRegression + StandardScaler",
           test_metric: "Accuracy: 91.2%",
-          top_features: [
-            {
-              feature: "repayment_history_ratio",
-              label: "Repayment History",
-              value: 0.94,
-              impact: -0.34,
-            },
-            {
-              feature: "requested_emi_to_income_ratio",
-              label: "EMI / Income Ratio",
-              value: 0.19,
-              impact: 0.12,
-            },
-            {
-              feature: "debt_to_income_ratio",
-              label: "Debt / Income Ratio",
-              value: 0.22,
-              impact: 0.09,
-            },
-            {
-              feature: "monthly_income_paise",
-              label: "Monthly Income",
-              value: 85000,
-              impact: -0.16,
-            },
-          ],
+          top_features: [],
           predicted_at: new Date().toISOString(),
         });
       } else {
-        setPrediction(res);
+        const metricText =
+          typeof raw.test_metric === "object" && raw.test_metric !== null
+            ? `Accuracy: ${(Number(raw.test_metric.accuracy ?? 0) * 100).toFixed(2)}% | ROC-AUC: ${raw.test_metric.roc_auc ?? "N/A"}`
+            : String(raw.test_metric ?? "");
+        setPrediction({
+          ...res,
+          application_id: res.loan_id || loanId,
+          risk_score: typeof raw.risk_probability === "number" ? raw.risk_probability : res.risk_score ?? 0,
+          test_metric: metricText,
+          top_features:
+            res.top_features ||
+            (raw.explanation || []).map((f) => ({
+              feature: f.feature,
+              label: f.feature,
+              value: 0,
+              impact: f.impact,
+            })),
+          predicted_at: raw.risk_assessment?.evaluated_at || res.predicted_at || new Date().toISOString(),
+        });
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to run ML risk prediction.");

@@ -2,11 +2,13 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import verify_role
 from app.risk_service import RiskPredictRequest, evaluate_and_persist_risk, init_risk_model
+
+_applications_store: dict[str, dict] = {}
 
 
 @asynccontextmanager
@@ -49,12 +51,26 @@ def create_application(
     payload: RiskPredictRequest,
     _role: str = Depends(_require_borrower),
 ):
+    _applications_store[payload.loan_id] = payload.model_dump()
     risk_result = evaluate_and_persist_risk(payload)
     return {
         "status": "submitted",
         "loan_id": payload.loan_id,
         "risk_assessment": risk_result["risk_assessment"],
     }
+
+
+@app.get("/applications")
+def list_applications(_role: str = Depends(_require_lender)):
+    return {"applications": list(_applications_store.values())}
+
+
+@app.get("/applications/{loan_id}")
+def get_application(loan_id: str, _role: str = Depends(_require_lender)):
+    app_data = _applications_store.get(loan_id)
+    if not app_data:
+        raise HTTPException(status_code=404, detail=f"Application {loan_id} not found")
+    return app_data
 
 
 @app.post("/risk/predict")

@@ -69,12 +69,13 @@ export default function BorrowerApplyPage() {
     setIsStub(false);
 
     try {
+      const loanId = `loan_${Date.now()}`;
       const payload = {
-        requested_amount_paise: Math.round(values.requested_amount_inr * 100),
+        loan_id: loanId,
+        requested_amount: values.requested_amount_inr,
         tenure_months: values.tenure_months,
-        purpose: values.purpose,
-        monthly_income_paise: Math.round(values.monthly_income_inr * 100),
-        monthly_obligations_paise: Math.round(values.monthly_obligations_inr * 100),
+        monthly_income: values.monthly_income_inr,
+        monthly_obligations: values.monthly_obligations_inr,
         repayment_history_ratio: values.repayment_history_ratio,
       };
 
@@ -84,13 +85,26 @@ export default function BorrowerApplyPage() {
         setIsStub(true);
         setResult({
           application_id: "app_001",
-          loan_id: "loan_001",
+          loan_id: loanId,
           borrower_id: "usr_borrower_001",
-          ...payload,
+          requested_amount_paise: Math.round(values.requested_amount_inr * 100),
+          tenure_months: values.tenure_months,
+          purpose: values.purpose,
+          monthly_income_paise: Math.round(values.monthly_income_inr * 100),
+          monthly_obligations_paise: Math.round(values.monthly_obligations_inr * 100),
+          repayment_history_ratio: values.repayment_history_ratio,
           created_at: new Date().toISOString(),
         });
       } else {
-        setResult(res);
+        setResult({
+          ...res,
+          requested_amount_paise: Math.round(values.requested_amount_inr * 100),
+          tenure_months: values.tenure_months,
+          purpose: values.purpose,
+          monthly_income_paise: Math.round(values.monthly_income_inr * 100),
+          monthly_obligations_paise: Math.round(values.monthly_obligations_inr * 100),
+          repayment_history_ratio: values.repayment_history_ratio,
+        });
       }
     } catch (err) {
       if (err instanceof ApiError && err.isAuthError) {

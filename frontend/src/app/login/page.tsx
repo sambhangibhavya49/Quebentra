@@ -68,7 +68,7 @@ export default function LoginPage() {
     try {
       await selectDemoRole(selectedRole);
       setStatusMsg(`Demo session activated as ${selectedRole.toUpperCase()} via POST /auth/demo-role.`);
-      router.push(selectedRole === "borrower" ? "/borrower/apply" : "/lender/review/loan_001");
+      router.push(selectedRole === "borrower" ? "/borrower/apply" : "/lender/review");
     } finally {
       setLoading(false);
     }

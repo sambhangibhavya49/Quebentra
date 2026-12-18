@@ -36,8 +36,8 @@ export function RiskAnalysisPanel({ prediction }: { prediction: RiskPrediction }
     prediction.risk_band === "LOW"
       ? "#10B981"
       : prediction.risk_band === "MEDIUM"
-      ? "#F59E0B"
-      : "#F43F5E";
+        ? "#F59E0B"
+        : "#F43F5E";
 
   const features =
     prediction.top_features && prediction.top_features.length > 0
@@ -124,7 +124,13 @@ export function RiskAnalysisPanel({ prediction }: { prediction: RiskPrediction }
                 {prediction.model_type ?? "LogisticRegression"}
               </span>
               <span className="font-mono text-slate-300">
-                {prediction.test_metric ?? "Synthetic Eval"}
+                {typeof prediction.test_metric === "string"
+                  ? prediction.test_metric
+                  : prediction.test_metric
+                    ? Object.entries(prediction.test_metric)
+                      .map(([key, value]) => `${key}: ${value}`)
+                      .join(" | ")
+                    : "Synthetic Eval"}
               </span>
             </div>
           )}

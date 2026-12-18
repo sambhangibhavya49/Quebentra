@@ -35,26 +35,34 @@ export interface DemoRoleResponse {
 }
 
 export interface ApplicationCreateRequest {
-  requested_amount_paise: number;
+  loan_id: string;
+  requested_amount: number;
   tenure_months: number;
-  purpose: string;
-  monthly_income_paise: number;
-  monthly_obligations_paise: number;
+  monthly_income: number;
+  monthly_obligations: number;
   repayment_history_ratio: number;
 }
 
 export interface ApplicationResponse {
-  application_id: string;
-  loan_id?: string;
-  borrower_id: string;
-  requested_amount_paise: number;
-  tenure_months: number;
-  purpose: string;
-  monthly_income_paise: number;
-  monthly_obligations_paise: number;
-  repayment_history_ratio: number;
+  application_id?: string;
+  loan_id: string;
+  borrower_id?: string;
+  requested_amount_paise?: number;
+  tenure_months?: number;
+  purpose?: string;
+  monthly_income_paise?: number;
+  monthly_obligations_paise?: number;
+  repayment_history_ratio?: number;
   status?: string;
-  created_at: string;
+  risk_assessment?: {
+    loan_id: string;
+    model_version: string;
+    risk_probability: number;
+    risk_band: RiskBand;
+    explanation_json: Array<{ feature: string; impact: number; direction: string }>;
+    evaluated_at: string;
+  };
+  created_at?: string;
 }
 
 export interface FeatureContribution {
@@ -65,23 +73,27 @@ export interface FeatureContribution {
 }
 
 export interface RiskPredictRequest {
-  application_id: string;
-  monthly_income_paise?: number;
-  monthly_obligations_paise?: number;
-  requested_amount_paise?: number;
-  tenure_months?: number;
-  repayment_history_ratio?: number;
+  loan_id: string;
+  requested_amount: number;
+  tenure_months: number;
+  monthly_income: number;
+  monthly_obligations: number;
+  repayment_history_ratio: number;
 }
 
 export interface RiskPrediction {
-  application_id: string;
+  application_id?: string;
+  loan_id?: string;
   risk_score: number; // 0 to 1
+  risk_probability?: number;
   risk_band: RiskBand;
-  recommended_apr_percent: number | string;
+  recommended_apr_percent?: number | string;
   model_version: string;
   model_type?: string;
-  test_metric?: string;
+  test_metric?: string | Record<string, number>;
   top_features?: FeatureContribution[];
+  explanation?: Array<{ feature: string; impact: number; direction: string }>;
+  disclaimer?: string;
   predicted_at: string;
 }
 

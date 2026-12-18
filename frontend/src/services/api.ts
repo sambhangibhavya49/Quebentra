@@ -114,15 +114,36 @@ apiClient.interceptors.request.use(async (config) => {
   return config;
 });
 
+function formatApiErrorDetail(rawDetail: unknown, fallback: string): string {
+  if (typeof rawDetail === "string" && rawDetail.trim()) {
+    return rawDetail;
+  }
+  if (Array.isArray(rawDetail)) {
+    const parts = rawDetail.map((item) => {
+      if (item && typeof item === "object") {
+        const rec = item as { loc?: unknown[]; msg?: string };
+        const field = Array.isArray(rec.loc) ? rec.loc.join(".") : "field";
+        const msg = rec.msg || "Invalid value";
+        return `${field}: ${msg}`;
+      }
+      return String(item);
+    });
+    if (parts.length > 0) return parts.join("; ");
+  }
+  if (rawDetail && typeof rawDetail === "object") {
+    return JSON.stringify(rawDetail);
+  }
+  return fallback;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ detail?: string; message?: string }>) => {
+  (error: AxiosError<{ detail?: unknown; message?: string }>) => {
     const status = error.response?.status ?? 500;
-    const detail =
-      error.response?.data?.detail ||
-      error.response?.data?.message ||
-      error.message ||
-      "Unexpected API error";
+    const detail = formatApiErrorDetail(
+      error.response?.data?.detail,
+      error.response?.data?.message || error.message || "Unexpected API error"
+    );
     return Promise.reject(new ApiError(status, detail));
   }
 );
@@ -137,6 +158,18 @@ export const lendingApi = {
   // 2. POST /applications
   async createApplication(payload: ApplicationCreateRequest): Promise<ApplicationResponse> {
     const { data } = await apiClient.post<ApplicationResponse>("/applications", payload);
+    return data;
+  },
+
+  async getApplication(loanId: string): Promise<RiskPredictRequest> {
+    const { data } = await apiClient.get<RiskPredictRequest>(
+      `/applications/${encodeURIComponent(loanId)}`
+    );
+    return data;
+  },
+
+  async listApplications(): Promise<{ applications: RiskPredictRequest[] }> {
+    const { data } = await apiClient.get<{ applications: RiskPredictRequest[] }>("/applications");
     return data;
   },
 
