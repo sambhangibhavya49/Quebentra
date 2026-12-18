@@ -1,0 +1,1791 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Smart Lending MVP API",
+    "description": "Smart Lending MVP Backend with FastAPI, Supabase, Web3.py, and IPFS.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/auth/demo-role": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set Demo Role",
+        "description": "Register or switch a borrower/lender demo profile and verify server-side authorization.",
+        "operationId": "set_demo_role_auth_demo_role_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoRoleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoRoleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/applications": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Create Application",
+        "description": "Submit a synthetic loan application as an authenticated borrower.",
+        "operationId": "create_application_applications_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/applications/{loan_id}": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Get Application",
+        "description": "Fetch a loan application; borrowers can only view their own applications.",
+        "operationId": "get_application_applications__loan_id__get",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/kfs": {
+      "post": {
+        "tags": [
+          "KFS & Documents"
+        ],
+        "summary": "Create Kfs Version",
+        "description": "Store a generated KFS version, compute its SHA-256 hash, and upload to IPFS.",
+        "operationId": "create_kfs_version_loans__loan_id__kfs_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KFSCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KFSVersionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{cid}": {
+      "get": {
+        "tags": [
+          "KFS & Documents"
+        ],
+        "summary": "Get And Verify Document",
+        "description": "Retrieve an IPFS document by CID and verify its SHA-256 hash against the database.",
+        "operationId": "get_and_verify_document_documents__cid__get",
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cid"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentVerifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/acceptance": {
+      "post": {
+        "tags": [
+          "Acceptance"
+        ],
+        "summary": "Record Borrower Acceptance",
+        "description": "Verify a borrower's signed KFS acceptance message and record it in Supabase.",
+        "operationId": "record_borrower_acceptance_loans__loan_id__acceptance_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptanceCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowerAcceptanceRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/agreement": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Upload Agreement",
+        "description": "Ingest final executed agreement terms, compute SHA-256, and upload to IPFS.",
+        "operationId": "upload_agreement_loans__loan_id__agreement_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/verify": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Verify Loan Three Way",
+        "description": "Run deterministic three-way verification across KFS, borrower acceptance, and agreement.",
+        "operationId": "verify_loan_three_way_loans__loan_id__verify_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/decision": {
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Record Lender Decision",
+        "description": "Record a lender's APPROVED/REJECTED decision for a loan.",
+        "operationId": "record_lender_decision_loans__loan_id__decision_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanDecisionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/disburse": {
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Disburse Loan",
+        "description": "Disburse loan on-chain only if lender APPROVED, status ACCEPTED, and verification PASS.",
+        "operationId": "disburse_loan_loans__loan_id__disburse_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Disburse Loan Loans  Loan Id  Disburse Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/repay": {
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Repay Loan",
+        "description": "Execute on-chain `repay(loanId)` and record repayment in `repayments`.",
+        "operationId": "repay_loan_loans__loan_id__repay_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepaymentRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/timeline": {
+      "get": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Get Loan Timeline",
+        "description": "Return chronological append-only audit event history.",
+        "operationId": "get_loan_timeline_loans__loan_id__timeline_get",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanEventRecord"
+                  },
+                  "title": "Response Get Loan Timeline Loans  Loan Id  Timeline Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loan_id}/verify-audit-chain": {
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Verify Audit Chain",
+        "description": "Recompute SHA-256 hash linkages across stored `loan_events` to detect tampering.",
+        "operationId": "verify_audit_chain_loans__loan_id__verify_audit_chain_post",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Loan Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Verify Audit Chain Loans  Loan Id  Verify Audit Chain Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/risk/predict": {
+      "post": {
+        "tags": [
+          "Risk"
+        ],
+        "summary": "Predict Risk",
+        "description": "Proxy financial inputs to ML risk scoring and store result in `risk_assessments`.",
+        "operationId": "predict_risk_risk_predict_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskPredictRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAssessmentRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "description": "Basic health check endpoint.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Check Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcceptanceCreateRequest": {
+        "properties": {
+          "kfs_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Kfs Id"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 6,
+            "title": "Signature"
+          },
+          "signer_identity": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Signer Identity"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kfs_id",
+          "signature",
+          "signer_identity",
+          "timestamp"
+        ],
+        "title": "AcceptanceCreateRequest",
+        "description": "Request payload for POST /loans/{id}/acceptance."
+      },
+      "AgreementCreateRequest": {
+        "properties": {
+          "normalized_terms_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Normalized Terms Json"
+          }
+        },
+        "type": "object",
+        "required": [
+          "normalized_terms_json"
+        ],
+        "title": "AgreementCreateRequest",
+        "description": "Request payload for POST /loans/{id}/agreement."
+      },
+      "AgreementRecord": {
+        "properties": {
+          "agreement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agreement Id"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "normalized_terms_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Normalized Terms Json"
+          },
+          "document_cid": {
+            "type": "string",
+            "title": "Document Cid"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Sha256 Hash"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agreement_id",
+          "loan_id",
+          "normalized_terms_json",
+          "document_cid",
+          "sha256_hash"
+        ],
+        "title": "AgreementRecord",
+        "description": "Database representation of `agreements`."
+      },
+      "ApplicationCreateRequest": {
+        "properties": {
+          "requested_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Requested Amount"
+          },
+          "tenure_months": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 1.0,
+            "title": "Tenure Months"
+          },
+          "synthetic_financial_inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Synthetic Financial Inputs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requested_amount",
+          "tenure_months"
+        ],
+        "title": "ApplicationCreateRequest",
+        "description": "Request payload for POST /applications."
+      },
+      "ApplicationRecord": {
+        "properties": {
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Borrower Id"
+          },
+          "requested_amount": {
+            "type": "number",
+            "title": "Requested Amount"
+          },
+          "tenure_months": {
+            "type": "integer",
+            "title": "Tenure Months"
+          },
+          "synthetic_financial_inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Synthetic Financial Inputs"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "KFS_ISSUED",
+              "ACCEPTED",
+              "DISBURSED",
+              "REPAID",
+              "REJECTED"
+            ],
+            "title": "Status",
+            "default": "SUBMITTED"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loan_id",
+          "borrower_id",
+          "requested_amount",
+          "tenure_months",
+          "synthetic_financial_inputs"
+        ],
+        "title": "ApplicationRecord",
+        "description": "Database representation of `applications`."
+      },
+      "BorrowerAcceptanceRecord": {
+        "properties": {
+          "acceptance_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Acceptance Id"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "kfs_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Kfs Id"
+          },
+          "kfs_hash": {
+            "type": "string",
+            "title": "Kfs Hash"
+          },
+          "signer_identity": {
+            "type": "string",
+            "title": "Signer Identity"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "acceptance_id",
+          "loan_id",
+          "kfs_id",
+          "kfs_hash",
+          "signer_identity",
+          "signature",
+          "verified_at"
+        ],
+        "title": "BorrowerAcceptanceRecord",
+        "description": "Database representation of `borrower_acceptances`."
+      },
+      "DecisionCreateRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionCreateRequest",
+        "description": "Request payload for POST /loans/{id}/decision."
+      },
+      "DemoRoleRequest": {
+        "properties": {
+          "demo_role": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender"
+            ],
+            "title": "Demo Role"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "wallet_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[a-fA-F0-9]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "demo_role"
+        ],
+        "title": "DemoRoleRequest",
+        "description": "Request payload for POST /auth/demo-role."
+      },
+      "DemoRoleResponse": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileRecord"
+          },
+          "authorized": {
+            "type": "boolean",
+            "title": "Authorized",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "message"
+        ],
+        "title": "DemoRoleResponse",
+        "description": "Response payload for POST /auth/demo-role."
+      },
+      "DocumentVerifyResponse": {
+        "properties": {
+          "cid": {
+            "type": "string",
+            "title": "Cid"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "title": "Sha256 Hash"
+          },
+          "integrity_verified": {
+            "type": "boolean",
+            "title": "Integrity Verified"
+          },
+          "content": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cid",
+          "sha256_hash",
+          "integrity_verified",
+          "content"
+        ],
+        "title": "DocumentVerifyResponse",
+        "description": "Response payload for GET /documents/{cid}."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "KFSCreateRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "normalized_terms_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Normalized Terms Json"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "normalized_terms_json"
+        ],
+        "title": "KFSCreateRequest",
+        "description": "Request payload for POST /loans/{id}/kfs."
+      },
+      "KFSVersionRecord": {
+        "properties": {
+          "kfs_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Kfs Id"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "normalized_terms_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Normalized Terms Json"
+          },
+          "document_cid": {
+            "type": "string",
+            "title": "Document Cid"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Sha256 Hash"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kfs_id",
+          "loan_id",
+          "version",
+          "normalized_terms_json",
+          "document_cid",
+          "sha256_hash"
+        ],
+        "title": "KFSVersionRecord",
+        "description": "Database representation of `kfs_versions`."
+      },
+      "LoanDecisionRecord": {
+        "properties": {
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "lender_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lender Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loan_id",
+          "lender_id",
+          "decision",
+          "decided_at"
+        ],
+        "title": "LoanDecisionRecord",
+        "description": "Database representation of `loan_decisions`."
+      },
+      "LoanEventRecord": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "payload_hash": {
+            "type": "string",
+            "title": "Payload Hash"
+          },
+          "previous_hash": {
+            "type": "string",
+            "title": "Previous Hash"
+          },
+          "event_hash": {
+            "type": "string",
+            "title": "Event Hash"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "loan_id",
+          "event_type",
+          "payload_hash",
+          "previous_hash",
+          "event_hash"
+        ],
+        "title": "LoanEventRecord",
+        "description": "Database representation of `loan_events`."
+      },
+      "ProfileRecord": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "demo_role": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender"
+            ],
+            "title": "Demo Role"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "wallet_address": {
+            "type": "string",
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "title": "Wallet Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "demo_role",
+          "display_name",
+          "wallet_address"
+        ],
+        "title": "ProfileRecord",
+        "description": "Database representation of `profiles`."
+      },
+      "RepayRequest": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "RepayRequest",
+        "description": "Request payload for POST /loans/{id}/repay."
+      },
+      "RepaymentRecord": {
+        "properties": {
+          "repayment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Repayment Id"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "COMPLETED"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repayment_id",
+          "loan_id",
+          "amount"
+        ],
+        "title": "RepaymentRecord",
+        "description": "Database representation of `repayments`."
+      },
+      "RiskAssessmentRecord": {
+        "properties": {
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "risk_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Risk Probability"
+          },
+          "risk_band": {
+            "type": "string",
+            "title": "Risk Band"
+          },
+          "explanation_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Explanation Json"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loan_id",
+          "model_version",
+          "risk_probability",
+          "risk_band",
+          "evaluated_at"
+        ],
+        "title": "RiskAssessmentRecord",
+        "description": "Database representation of `risk_assessments`."
+      },
+      "RiskPredictRequest": {
+        "properties": {
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "income": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Income"
+          },
+          "requested_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Requested Amount"
+          },
+          "tenure_months": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Tenure Months"
+          },
+          "obligations": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Obligations",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "loan_id",
+          "income",
+          "requested_amount",
+          "tenure_months"
+        ],
+        "title": "RiskPredictRequest",
+        "description": "Input payload for ML risk prediction proxy."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VerificationRecord": {
+        "properties": {
+          "verification_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Verification Id"
+          },
+          "loan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Loan Id"
+          },
+          "kfs_hash": {
+            "type": "string",
+            "title": "Kfs Hash"
+          },
+          "accepted_hash": {
+            "type": "string",
+            "title": "Accepted Hash"
+          },
+          "agreement_hash": {
+            "type": "string",
+            "title": "Agreement Hash"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "BLOCKED",
+              "REVIEW_REQUIRED"
+            ],
+            "title": "Result"
+          },
+          "differences_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Differences Json"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verification_id",
+          "loan_id",
+          "kfs_hash",
+          "accepted_hash",
+          "agreement_hash",
+          "result"
+        ],
+        "title": "VerificationRecord",
+        "description": "Database representation of `verifications`."
+      }
+    }
+  }
+}
