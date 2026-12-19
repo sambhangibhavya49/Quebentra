@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -17,36 +17,19 @@ import {
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ApiError, lendingApi } from "@/services/api";
 import {
-  calculateMonthlyEMI,
   formatINRFromPaise,
   sha256Hex,
   truncateHash,
 } from "@/lib/format";
-import type { BorrowerAcceptance, KFSRecord } from "@/types/lending";
+import type { BorrowerAcceptance } from "@/types/lending";
 
 export default function BorrowerKfsAcceptPage() {
   const params = useParams<{ id: string }>();
   const loanId = params?.id || "loan_001";
 
-  const kfs: KFSRecord = {
-    kfs_id: `kfs_${loanId}_v1`,
-    loan_id: loanId,
-    version: 1,
-    principal_paise: 5000000, // ₹50,000
-    apr_percent: "18.50",
-    interest_rate_percent: "18.50",
-    rate_type: "reducing",
-    tenure_months: 12,
-    emi_paise: calculateMonthlyEMI(5000000, 18.5, 12),
-    processing_fee_paise: 99900, // ₹999
-    other_disclosed_charges_paise: 0,
-    penal_charges_percent: "2.00",
-    repayment_frequency: "MONTHLY",
-    repayment_schedule_summary: "12 monthly installments on the 5th of each month",
-    total_repayable_paise: calculateMonthlyEMI(5000000, 18.5, 12) * 12 + 99900,
-    ipfs_cid: "QmFinforgeKfsV1StubCid001",
-    sha256_hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  };
+  const [kfs, setKfs] = useState<
+    Awaited<ReturnType<typeof lendingApi.getKfs>> | null
+  >(null);
 
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -54,12 +37,30 @@ export default function BorrowerKfsAcceptPage() {
   const [acceptance, setAcceptance] = useState<BorrowerAcceptance | null>(null);
   const [stubNotice, setStubNotice] = useState(false);
 
-  const hasWallet =
-    typeof window !== "undefined" &&
-    Boolean((window as unknown as { ethereum?: unknown }).ethereum);
+  const hasWallet = false;
+
+  useEffect(() => {
+    let active = true;
+    setKfs(null);
+    setConfirmed(false);
+    setAcceptance(null);
+    setErrorMsg(null);
+
+    lendingApi.getKfs(loanId)
+      .then((data) => {
+        if (active) setKfs(data);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(err instanceof Error ? err.message : "Failed to load KFS");
+        }
+      });
+
+    return () => { active = false; };
+  }, [loanId]);
 
   const handleAccept = async () => {
-    if (!confirmed) return;
+    if (!confirmed || !kfs) return;
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -71,31 +72,26 @@ export default function BorrowerKfsAcceptPage() {
         `DEMO_IDENTITY_PROOF:${loanId}:${kfs.kfs_id}:v${kfs.version}:${kfs.sha256_hash}`
       );
 
-      const res = await lendingApi.acceptKfs(loanId, {
+      const payload = {
         kfs_id: kfs.kfs_id,
         kfs_version: kfs.version,
         sha256_hash: kfs.sha256_hash,
         accepted: true,
         proof_type: proofType,
         signature_hash: `0x${demoProofHash}`,
-      });
+        signature: `0x${demoProofHash}`,
+      };
+      const res = await lendingApi.acceptKfs(loanId, payload);
 
       const raw = res as unknown as { status?: string };
-      if (raw.status === "stub") {
-        setStubNotice(true);
-        setAcceptance({
-          acceptance_id: `acc_${loanId}_001`,
-          loan_id: loanId,
-          kfs_id: kfs.kfs_id,
-          borrower_id: "usr_borrower_001",
-          accepted: true,
-          proof_type: proofType,
-          signature_hash: `0x${demoProofHash}`,
-          accepted_at: new Date().toISOString(),
-        });
-      } else {
-        setAcceptance(res);
+      if (raw.status === "stub" || !res.accepted || res.kfs_id !== kfs.kfs_id) {
+        throw new Error("KFS acceptance was not confirmed by the backend.");
       }
+
+      setAcceptance({
+        ...res,
+        proof_type: proofType,
+      });
     } catch (err) {
       if (err instanceof ApiError && err.isAuthError) {
         setErrorMsg(`Access denied (${err.status}): ${err.detail}. Borrower role required.`);
@@ -106,6 +102,16 @@ export default function BorrowerKfsAcceptPage() {
       setSubmitting(false);
     }
   };
+
+  if (!kfs) {
+    return (
+      <ProtectedRoute>
+        <div className="mx-auto max-w-4xl p-10">
+          {errorMsg || "Loading actual KFS from backend..."}
+        </div>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>
@@ -155,7 +161,7 @@ export default function BorrowerKfsAcceptPage() {
               </h2>
             </div>
             <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-300">
-              IPFS: {kfs.ipfs_cid}
+              {kfs.storage_mode === "ipfs" ? "IPFS" : "Local storage"}: {kfs.ipfs_cid}
             </span>
           </div>
 
@@ -170,7 +176,7 @@ export default function BorrowerKfsAcceptPage() {
               <div className="text-xs text-slate-400">Annual Percentage Rate (APR)</div>
               <div className="tabular-mono mt-1 text-xl font-bold text-cyan-300">
                 {kfs.apr_percent}%{" "}
-                <span className="text-xs font-normal text-slate-400">({kfs.rate_type})</span>
+                <span className="text-xs font-normal text-slate-400">(Disclosed APR)</span>
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-[#050816]/70 p-4">
@@ -194,14 +200,14 @@ export default function BorrowerKfsAcceptPage() {
             <div className="rounded-xl border border-slate-800 bg-[#050816]/70 p-4">
               <div className="text-xs text-slate-400">Penal Charges (Late)</div>
               <div className="tabular-mono mt-1 text-lg font-semibold text-amber-300">
-                {kfs.penal_charges_percent}% / mo
+                Not disclosed
               </div>
             </div>
           </div>
 
           <div className="mt-5 rounded-xl border border-slate-800 bg-[#050816]/80 p-4">
             <div className="text-xs text-slate-400">Repayment Schedule Summary</div>
-            <div className="mt-1 text-sm text-slate-200">{kfs.repayment_schedule_summary}</div>
+            <div className="mt-1 text-sm text-slate-200">{kfs.tenure_months} monthly installments</div>
             <div className="mt-3 border-t border-slate-800 pt-3">
               <div className="text-[11px] uppercase tracking-wider text-slate-500">
                 KFS SHA-256 Digest
