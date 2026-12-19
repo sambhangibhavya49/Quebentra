@@ -94,21 +94,25 @@ const apiClient: AxiosInstance = axios.create({
 });
 
 apiClient.interceptors.request.use(async (config) => {
+  let hasSupabaseToken = false;
   if (supabase) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      hasSupabaseToken = true;
     }
   }
 
-  const demo = getStoredDemoSession();
-  if (demo) {
-    if (!config.headers.Authorization && demo.access_token) {
-      config.headers.Authorization = `Bearer ${demo.access_token}`;
+  if (!hasSupabaseToken) {
+    const demo = getStoredDemoSession();
+    if (demo) {
+      if (!config.headers.Authorization && demo.access_token) {
+        config.headers.Authorization = `Bearer ${demo.access_token}`;
+      }
+      config.headers["X-Demo-Role"] = demo.role;
+      config.headers["X-Demo-User-Id"] = demo.user_id;
     }
-    config.headers["X-Demo-Role"] = demo.role;
-    config.headers["X-Demo-User-Id"] = demo.user_id;
   }
 
   return config;
@@ -158,6 +162,24 @@ export const lendingApi = {
   // 2. POST /applications
   async createApplication(payload: ApplicationCreateRequest): Promise<ApplicationResponse> {
     const { data } = await apiClient.post<ApplicationResponse>("/applications", payload);
+    return data;
+  },
+
+  async getKfs(loanId: string) {
+    const { data } = await apiClient.get<{
+      kfs_id: string;
+      loan_id: string;
+      version: number;
+      principal_paise: number;
+      apr_percent: string;
+      tenure_months: number;
+      emi_paise: number;
+      processing_fee_paise: number;
+      total_repayable_paise: number;
+      ipfs_cid: string;
+      sha256_hash: string;
+      storage_mode: string;
+    }>(`/loans/${encodeURIComponent(loanId)}/kfs`);
     return data;
   },
 

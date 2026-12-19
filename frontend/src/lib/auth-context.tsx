@@ -73,8 +73,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           "Supabase client not configured (NEXT_PUBLIC_SUPABASE_URL / ANON_KEY missing). Use Demo Role Selector below.",
       };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: error.message };
+    setStoredDemoSession(null);
+    setDemoSession(null);
+    setSession(data.session ?? null);
     return {};
   };
 
@@ -85,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           "Supabase client not configured. Use Demo Role Selector below for local testing.",
       };
     }
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -93,6 +96,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     });
     if (error) return { error: error.message };
+    if (data.session) {
+      setStoredDemoSession(null);
+      setDemoSession(null);
+      setSession(data.session);
+    }
     return {};
   };
 
@@ -133,7 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const supabaseRole = (session?.user?.user_metadata?.role as UserRole | undefined) ?? null;
-  const role: UserRole | null = demoSession?.role ?? supabaseRole;
+  const role: UserRole | null = session ? (supabaseRole ?? demoSession?.role ?? null) : (demoSession?.role ?? null);
   const userId = session?.user?.id ?? demoSession?.user_id ?? null;
   const email = session?.user?.email ?? demoSession?.email ?? null;
   const isAuthenticated = Boolean(session || demoSession);

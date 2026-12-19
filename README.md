@@ -218,28 +218,30 @@ The UI runs on `http://localhost:3000`.
 ---
 
 ## 9. Verification & Test Cases
-Run backend tests with:
+Run the full backend, ML, and E2E tamper-detection test suites with:
 ```bash
+# Backend + E2E Integrity & Tamper-Detection Tests (uses repo .venv)
 cd backend
-pytest
+..\.venv\Scripts\python.exe -m pytest tests/ -v
+
+# Standalone ML Tests
+cd ml
+python -m pytest test_ml.py -v
+
+# Seed 5-minute judge demo loan (₹50,000 / 12m / 18.50% APR / ₹999 fee)
+python scripts/reset_demo.py
 ```
 
 | # | Test Case | Expected Outcome |
 | :--- | :--- | :--- |
-| 1 | KFS hash match | `PASS` |
-| 2 | KFS hash mismatch | `BLOCKED` |
-| 3 | APR mismatch (e.g., 18.5% vs 21%) | `BLOCKED` |
-| 4 | Processing fee mismatch (e.g., ₹999 vs ₹1,499) | `BLOCKED` |
-| 5 | Principal mismatch | `BLOCKED` |
-| 6 | Tenure mismatch | `BLOCKED` |
-| 7 | Missing or unparseable field | `REVIEW_REQUIRED / BLOCKED` |
-| 8 | Contract `disburse()` before lender approval | Reverts (`Loan not approved`) |
-| 9 | Contract `disburse()` when verification is `BLOCKED` | Reverts (`Verification not passed`) |
-| 10 | Valid disbursement after `PASS` | Succeeds & emits `LoanDisbursed` |
-| 11 | Excess repayment / invalid amount rejection | Reverts / rejected |
-| 12 | Partial repayment balance update | Updates `totalRepaidPaise` |
-| 13 | Audit-event tamper detection | Hash mismatch flagged |
-| 14 | IPFS byte-hash mismatch & cross-borrower access denial | Rejected / `403 Forbidden` |
+| 1 | Separate borrower/lender auth & cross-borrower access denial | `403 Forbidden` |
+| 2 | KFS hash match vs. wrong KFS ID/hash | Valid / rejected |
+| 3 | APR mismatch (18.50% vs 21.00%), fee (₹999 vs ₹1,499), principal, or tenure | `BLOCKED` with field diff |
+| 4 | Missing or unparseable required field | `REVIEW_REQUIRED / BLOCKED` |
+| 5 | Disburse before lender approval or `PASS` verification | Rejected (`400`) / contract reverts |
+| 6 | Valid disbursement after approval + `PASS` | `DISBURSED` |
+| 7 | Partial repayment updates balance; excess repayment rejected | Updated / `400` |
+| 8 | Tampered IPFS bytes & historical audit-event tamper detection | `integrity_verified: false` / chain invalid |
 
 ---
 
