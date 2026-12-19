@@ -139,7 +139,14 @@ export function AuditChainTimeline({
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                     <Clock className="h-3.5 w-3.5" />
                     <span className="tabular-mono">
-                      {new Date(ev.timestamp).toLocaleString()}
+                      {(() => {
+                        const rawTs =
+                          ev.timestamp ||
+                          (ev as unknown as { created_at?: string }).created_at;
+                        if (!rawTs) return "—";
+                        const d = new Date(rawTs);
+                        return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+                      })()}
                     </span>
                   </div>
                 </div>

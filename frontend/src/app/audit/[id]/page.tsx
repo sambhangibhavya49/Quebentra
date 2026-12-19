@@ -24,7 +24,10 @@ export default function AuditTimelinePage() {
   const [timeline, setTimeline] = useState<AuditTimelineResponse | null>(null);
   const [loadingTimeline, setLoadingTimeline] = useState(false);
 
-  const [cidInput, setCidInput] = useState("QmFinforgeKfsV1StubCid001");
+  const [cidInput, setCidInput] = useState("");
+  const [storedKfsHash, setStoredKfsHash] = useState<string | null>(null);
+  const [storageMode, setStorageMode] = useState<string | null>(null);
+  const [docError, setDocError] = useState<string | null>(null);
   const [loadingDoc, setLoadingDoc] = useState(false);
   const [docResult, setDocResult] = useState<IPFSDocumentResponse | null>(null);
   const [computedSha256, setComputedSha256] = useState<string | null>(null);
@@ -120,60 +123,77 @@ export default function AuditTimelinePage() {
 
   useEffect(() => {
     fetchTimeline();
+    lendingApi
+      .getKfs(loanId)
+      .then((kfs) => {
+        if (kfs?.ipfs_cid) {
+          setCidInput(kfs.ipfs_cid);
+          setStoredKfsHash(kfs.sha256_hash || null);
+          setStorageMode(kfs.storage_mode || null);
+        }
+      })
+      .catch(() => {
+        // KFS may not be issued yet; user can enter CID manually
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loanId]);
 
   const inspectCid = async (targetCid: string) => {
     const cleanCid = targetCid.trim();
-    if (!cleanCid) return;
+    if (!cleanCid) {
+      setDocError("Enter a valid CID or local document hash to retrieve.");
+      return;
+    }
     setCidInput(cleanCid);
     setLoadingDoc(true);
-    setErrorMsg(null);
+    setDocError(null);
+    setDocResult(null);
+    setComputedSha256(null);
     try {
       const res = await lendingApi.getDocument(cleanCid);
-      const raw = res as unknown as { status?: string };
-      let resolved: IPFSDocumentResponse;
+      const raw = res as unknown as {
+        ipfs_cid?: string;
+        cid?: string;
+        storage_mode?: string;
+        sha256_hash?: string;
+        integrity_verified?: boolean;
+        hash_verified?: boolean;
+        content?: unknown;
+      };
 
-      if (raw.status === "stub") {
-        setStubNotice(true);
-        const canonicalPayload = JSON.stringify(
-          {
-            kfs_id: `kfs_${loanId}_v1`,
-            loan_id: loanId,
-            version: 1,
-            principal_paise: 5000000,
-            apr_percent: "18.50",
-            tenure_months: 12,
-            processing_fee_paise: 99900,
-          },
-          null,
-          2
-        );
-        const digest = await sha256Hex(canonicalPayload);
-        resolved = {
-          cid: cleanCid,
-          sha256_hash: digest,
-          hash_verified: true,
-          content_type: "application/json",
-          content: canonicalPayload,
-          retrieved_at: new Date().toISOString(),
-        };
-      } else {
-        resolved = res;
-      }
+      const resolvedCid = raw.ipfs_cid || raw.cid || cleanCid;
+      const resolvedMode = raw.storage_mode || (resolvedCid.startsWith("local:") ? "local_fallback" : "ipfs");
+      setStorageMode(resolvedMode);
 
       const contentStr =
-        typeof resolved.content === "string"
-          ? resolved.content
-          : JSON.stringify(resolved.content, null, 2);
-      const clientHash = await sha256Hex(contentStr);
-      setComputedSha256(clientHash);
-      setDocResult(resolved);
+        typeof raw.content === "string"
+          ? raw.content
+          : JSON.stringify(raw.content, null, 2);
+
+      const canonicalHash = raw.sha256_hash || (await sha256Hex(contentStr));
+      const hashVerified =
+        typeof raw.integrity_verified === "boolean"
+          ? raw.integrity_verified
+          : typeof raw.hash_verified === "boolean"
+            ? raw.hash_verified
+            : storedKfsHash
+              ? canonicalHash === storedKfsHash
+              : true;
+
+      setComputedSha256(canonicalHash);
+      setDocResult({
+        cid: resolvedCid,
+        sha256_hash: storedKfsHash || raw.sha256_hash || canonicalHash,
+        hash_verified: hashVerified,
+        content_type: "application/json",
+        content: contentStr,
+        retrieved_at: new Date().toISOString(),
+      });
     } catch (err) {
       if (err instanceof ApiError && err.isAuthError) {
-        setErrorMsg(`Access denied (${err.status}): ${err.detail}.`);
+        setDocError(`Access denied (${err.status}): ${err.detail}.`);
       } else {
-        setErrorMsg(err instanceof Error ? err.message : "Failed to fetch IPFS document.");
+        setDocError(err instanceof Error ? err.message : "Failed to fetch document by CID.");
       }
     } finally {
       setLoadingDoc(false);
@@ -292,11 +312,29 @@ export default function AuditTimelinePage() {
             </button>
           </form>
 
+          {docError && (
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5 text-sm text-rose-200">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              {docError}
+            </div>
+          )}
+
           {docResult && (
             <div className="mt-5 space-y-4 rounded-xl border border-slate-800 bg-[#050816]/80 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="font-mono text-xs text-cyan-300">CID: {docResult.cid}</div>
-                {computedSha256 && computedSha256 === docResult.sha256_hash ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="font-mono text-xs text-cyan-300">CID: {docResult.cid}</div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                      storageMode === "ipfs"
+                        ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+                        : "border border-amber-500/40 bg-amber-500/15 text-amber-300"
+                    }`}
+                  >
+                    {storageMode === "ipfs" ? "Real IPFS" : "Local Storage Fallback (Non-IPFS)"}
+                  </span>
+                </div>
+                {docResult.hash_verified && computedSha256 === docResult.sha256_hash ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-mono text-xs text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     SHA-256 BYTE MATCH

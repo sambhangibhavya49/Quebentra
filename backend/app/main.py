@@ -248,6 +248,24 @@ def loan_decision(
     return {**decision_record, "chain": chain_res}
 
 
+@app.get("/loans/{loan_id}/kfs")
+def get_kfs(
+    loan_id: str,
+    x_demo_role: str | None = Header(default=None),
+    x_user_id: str | None = Header(default=None),
+):
+    app_data = _applications_store.get(loan_id)
+    if not app_data:
+        raise HTTPException(status_code=404, detail=f"Loan {loan_id} not found")
+    if x_demo_role == "borrower" and x_user_id and app_data.get("borrower_id") != x_user_id:
+        raise HTTPException(status_code=403, detail="Access denied to another borrower's KFS")
+
+    kfs_list = _kfs_store.get(loan_id, [])
+    if not kfs_list:
+        raise HTTPException(status_code=404, detail=f"No KFS found for loan {loan_id}")
+    return kfs_list[-1]
+
+
 @app.post("/loans/{loan_id}/kfs")
 def create_kfs(
     loan_id: str,
@@ -409,8 +427,22 @@ def disburse_loan(
 
     chain_res = disburse_loan_on_chain(loan_id)
     app_data["status"] = "DISBURSED"
-    _append_event(loan_id, "LOAN_DISBURSED", {"status": "DISBURSED"}, tx_hash=chain_res.get("tx_hash"))
-    return {"loan_id": loan_id, "status": "DISBURSED", "chain": chain_res}
+    kfs_list = _kfs_store.get(loan_id, [])
+    disbursed_amount_paise = (
+        kfs_list[-1]["principal_paise"]
+        if kfs_list
+        else _decisions_store.get(loan_id, {}).get("approved_terms", {}).get("principal_paise", app_data["requested_amount_paise"])
+    )
+    disbursed_at = _now_iso()
+    _append_event(loan_id, "LOAN_DISBURSED", {"status": "DISBURSED", "disbursed_amount_paise": disbursed_amount_paise}, tx_hash=chain_res.get("tx_hash"))
+    return {
+        "loan_id": loan_id,
+        "status": "DISBURSED",
+        "disbursed_amount_paise": disbursed_amount_paise,
+        "tx_hash": chain_res.get("tx_hash"),
+        "disbursed_at": disbursed_at,
+        "chain": chain_res,
+    }
 
 
 @app.post("/loans/{loan_id}/repay")
@@ -443,9 +475,12 @@ def repay_loan(
         "repayment_id": str(uuid4()),
         "loan_id": loan_id,
         "amount_paise": payload.amount_paise,
+        "total_repaid_paise": app_data["repaid_paise"],
         "remaining_balance_paise": new_remaining,
         "status": app_data["status"],
+        "tx_hash": chain_res.get("tx_hash"),
         "chain": chain_res,
+        "repaid_at": _now_iso(),
         "created_at": _now_iso(),
     }
     _repayments_store.setdefault(loan_id, []).append(repayment)

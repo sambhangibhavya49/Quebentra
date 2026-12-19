@@ -112,7 +112,7 @@ export default function LoginPage() {
             <button
               onClick={() =>
                 router.push(
-                  role === "lender" ? "/lender/review/loan_001" : "/borrower/apply"
+                  role === "lender" ? "/lender/review" : "/borrower/apply"
                 )
               }
               className="btn-primary !py-2 text-xs"

@@ -33,31 +33,31 @@ const screens = [
     step: "03",
     title: "Lender Review & KFS v1",
     desc: "ML risk gauge, feature contributions, approval & KFS IPFS pinning.",
-    href: "/lender/review/loan_001",
+    href: "/lender/review",
   },
   {
     step: "04",
     title: "KFS Review & Accept",
     desc: "Exact KFS v1 terms, SHA-256 digest & Demo Identity Proof / signature.",
-    href: "/borrower/kfs/loan_001",
+    href: "/lender/review",
   },
   {
     step: "05",
     title: "3-Way Agreement Verify",
     desc: "Upload + manual field confirmation with PASS / BLOCK / REVIEW_REQUIRED.",
-    href: "/verify/loan_001",
+    href: "/lender/review",
   },
   {
     step: "06",
     title: "Borrower Dashboard",
     desc: "Loan status, IPFS CID, simulated disbursement & repayment.",
-    href: "/borrower/dashboard/loan_001",
+    href: "/lender/review",
   },
   {
     step: "07",
     title: "Audit Chain & IPFS",
     desc: "Hash-linked event chain, tamper detection & CID hash verification.",
-    href: "/audit/loan_001",
+    href: "/lender/review",
   },
 ];
 
@@ -98,7 +98,7 @@ export default function HomePage() {
               Enter Borrower Flow
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/lender/review/loan_001" className="btn-secondary">
+            <Link href="/lender/review" className="btn-secondary">
               <Building2 className="h-4 w-4 text-cyan-400" />
               Enter Lender Review
             </Link>

@@ -236,10 +236,17 @@ export const lendingApi = {
     loanId: string,
     payload: AgreementUploadRequest
   ): Promise<FinalAgreement> {
-    NormalizedTermsSchema.parse(payload.terms);
+    const validated = NormalizedTermsSchema.parse(payload.terms);
+    const flatPayload = {
+      principal_paise: Math.round(Number(validated.principal_paise)),
+      apr_percent: String(validated.apr_percent),
+      tenure_months: Math.round(Number(validated.tenure_months)),
+      emi_paise: Math.round(Number(validated.emi_paise)),
+      processing_fee_paise: Math.round(Number(validated.processing_fee_paise)),
+    };
     const { data } = await apiClient.post<FinalAgreement>(
       `/loans/${encodeURIComponent(loanId)}/agreement`,
-      payload
+      flatPayload
     );
     return data;
   },

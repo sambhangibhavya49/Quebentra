@@ -17,6 +17,7 @@ import {
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ApiError, lendingApi } from "@/services/api";
 import { formatINRFromPaise } from "@/lib/format";
+import { setActiveLoanId } from "@/lib/active-loan";
 import type { ApplicationResponse } from "@/types/lending";
 
 const applySchema = z.object({
@@ -83,6 +84,7 @@ export default function BorrowerApplyPage() {
       const raw = res as unknown as { status?: string };
       if (raw.status === "stub") {
         setIsStub(true);
+        setActiveLoanId(res.loan_id);
         setResult({
           application_id: "app_001",
           loan_id: loanId,
@@ -96,6 +98,7 @@ export default function BorrowerApplyPage() {
           created_at: new Date().toISOString(),
         });
       } else {
+        setActiveLoanId(res.loan_id);
         setResult({
           ...res,
           requested_amount_paise: Math.round(values.requested_amount_inr * 100),
@@ -119,7 +122,7 @@ export default function BorrowerApplyPage() {
     }
   };
 
-  const targetLoanId = result?.loan_id || result?.application_id || "loan_001";
+  const targetLoanId = result?.loan_id || result?.application_id || "";
 
   return (
     <ProtectedRoute>

@@ -29,10 +29,12 @@ export default function BorrowerDashboardPage() {
   const loanId = params?.id || "loan_001";
 
   const [loanStatus, setLoanStatus] = useState<string>("VERIFIED_PASS");
-  const [principalPaise] = useState<number>(5000000);
+  const [principalPaise, setPrincipalPaise] = useState<number>(0);
+  const [totalRepayablePaise, setTotalRepayablePaise] = useState<number>(0);
   const [totalRepaidPaise, setTotalRepaidPaise] = useState<number>(0);
   const [disbursed, setDisbursed] = useState<boolean>(false);
-  const [repayAmountInr, setRepayAmountInr] = useState<string>("4594");
+  const [repayAmountInr, setRepayAmountInr] = useState<string>("4596");
+  const [kfsCid, setKfsCid] = useState<string>("");
 
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [loadingDisburse, setLoadingDisburse] = useState(false);
@@ -42,48 +44,77 @@ export default function BorrowerDashboardPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [stubNotice, setStubNotice] = useState(false);
 
-  const kfsCid = "QmFinforgeKfsV1StubCid001";
-
   useEffect(() => {
-    const loadTimeline = async () => {
+    const loadLoanData = async () => {
+      setErrorMsg(null);
+      let loadedAny = false;
+
+      try {
+        const appRaw = (await lendingApi.getApplication(loanId)) as unknown as {
+          requested_amount_paise?: number;
+          requested_amount?: number;
+          repaid_paise?: number;
+          status?: string;
+        };
+        loadedAny = true;
+        if (typeof appRaw.requested_amount_paise === "number" && appRaw.requested_amount_paise > 0) {
+          setPrincipalPaise(appRaw.requested_amount_paise);
+        } else if (typeof appRaw.requested_amount === "number" && appRaw.requested_amount > 0) {
+          setPrincipalPaise(Math.round(appRaw.requested_amount * 100));
+        }
+        if (typeof appRaw.repaid_paise === "number") {
+          setTotalRepaidPaise(appRaw.repaid_paise);
+        }
+        if (appRaw.status) {
+          setLoanStatus(appRaw.status);
+          if (appRaw.status === "DISBURSED" || appRaw.status === "REPAID") {
+            setDisbursed(true);
+          }
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 403) {
+          setErrorMsg(`Access denied (${err.status}): ${err.detail}`);
+        }
+      }
+
+      try {
+        const kfs = await lendingApi.getKfs(loanId);
+        loadedAny = true;
+        setPrincipalPaise(kfs.principal_paise);
+        setTotalRepayablePaise(kfs.total_repayable_paise);
+        setKfsCid(kfs.ipfs_cid);
+        if (kfs.emi_paise > 0) {
+          setRepayAmountInr(String(Math.round(kfs.emi_paise / 100)));
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 403) {
+          setErrorMsg(`Access denied (${err.status}): ${err.detail}`);
+        }
+      }
+
       try {
         const res = await lendingApi.getTimeline(loanId);
+        loadedAny = true;
         const raw = res as unknown as { status?: string };
         if (raw.status === "stub" || !res.events || res.events.length === 0) {
           setStubNotice(raw.status === "stub");
-          setEvents([
-            {
-              event_id: "evt_001",
-              sequence: 1,
-              event_type: "APPLICATION_SUBMITTED",
-              actor_role: "borrower",
-              summary: "Synthetic loan application submitted (₹50,000, 12m).",
-              payload_hash: "0xaa11...001",
-              previous_hash: "0x0000...000",
-              event_hash: "0xbb22...001",
-              timestamp: new Date(Date.now() - 3600_000).toISOString(),
-            },
-            {
-              event_id: "evt_002",
-              sequence: 2,
-              event_type: "KFS_V1_PINNED",
-              actor_role: "lender",
-              summary: "KFS v1 generated and pinned to IPFS.",
-              payload_hash: "0xaa11...002",
-              previous_hash: "0xbb22...001",
-              event_hash: "0xbb22...002",
-              ipfs_cid: kfsCid,
-              timestamp: new Date(Date.now() - 1800_000).toISOString(),
-            },
-          ]);
+          setEvents([]);
         } else {
           setEvents(res.events);
+          if (res.events.some((ev) => ev.event_type === "LOAN_DISBURSED")) {
+            setDisbursed(true);
+            setLoanStatus("DISBURSED");
+          }
         }
-      } catch {
-        // Non-fatal if timeline is unavailable yet
+      } catch (err) {
+        if (!loadedAny && err instanceof ApiError) {
+          setErrorMsg(
+            `Loan "${loanId}" was not found on the backend (${err.status}: ${err.detail}). Note: restarting the FastAPI server clears in-memory demo records—please submit a new application or select an active loan in Lender Review.`
+          );
+        }
       }
     };
-    loadTimeline();
+    loadLoanData();
   }, [loanId]);
 
   const handleDisburse = async () => {
@@ -94,16 +125,11 @@ export default function BorrowerDashboardPage() {
       const raw = res as unknown as { status?: string };
       if (raw.status === "stub") {
         setStubNotice(true);
-        const stub: DisburseResponse = {
-          loan_id: loanId,
-          status: "DISBURSED",
-          disbursed_amount_paise: principalPaise,
-          tx_hash: "0x94c2f81b3d00a19c7e4a520011223344556677889900aabbccddeeff00112233",
-          disbursed_at: new Date().toISOString(),
-        };
-        setDisburseResult(stub);
       } else {
         setDisburseResult(res);
+        if (typeof res.disbursed_amount_paise === "number" && res.disbursed_amount_paise > 0) {
+          setPrincipalPaise(res.disbursed_amount_paise);
+        }
       }
       setDisbursed(true);
       setLoanStatus("DISBURSED");
@@ -159,7 +185,7 @@ export default function BorrowerDashboardPage() {
     }
   };
 
-  const remainingPaise = Math.max(0, principalPaise - totalRepaidPaise);
+  const remainingPaise = Math.max(0, (totalRepayablePaise || principalPaise) - totalRepaidPaise);
 
   return (
     <ProtectedRoute>
@@ -319,8 +345,8 @@ export default function BorrowerDashboardPage() {
               </div>
               <button
                 type="submit"
-                disabled={loadingRepay}
-                className="btn-secondary w-full border-cyan-500/40"
+                disabled={loadingRepay || !disbursed}
+                className="btn-secondary w-full border-cyan-500/40 disabled:opacity-50"
               >
                 {loadingRepay ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -342,7 +368,7 @@ export default function BorrowerDashboardPage() {
                   {formatINRFromPaise(repayResult.total_repaid_paise)}
                 </div>
                 <div className="tabular-mono mt-1 text-slate-300">
-                  TX: {truncateHash(repayResult.tx_hash, 16, 12)}
+                  TX: {repayResult.tx_hash ? truncateHash(repayResult.tx_hash, 16, 12) : "Off-chain / Simulated"}
                 </div>
               </motion.div>
             )}
@@ -375,7 +401,14 @@ export default function BorrowerDashboardPage() {
                   <span className="ml-2 text-slate-300">{ev.summary}</span>
                 </div>
                 <span className="tabular-mono text-[11px] text-slate-400">
-                  {new Date(ev.timestamp).toLocaleString()}
+                  {(() => {
+                    const rawTs =
+                      ev.timestamp ||
+                      (ev as unknown as { created_at?: string }).created_at;
+                    if (!rawTs) return "—";
+                    const d = new Date(rawTs);
+                    return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+                  })()}
                 </span>
               </div>
             ))}

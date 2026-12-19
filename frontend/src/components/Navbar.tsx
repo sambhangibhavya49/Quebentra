@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,20 +13,38 @@ import {
   Building2,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { getActiveLoanId, setActiveLoanId } from "@/lib/active-loan";
 
 export function Navbar() {
   const pathname = usePathname();
   const { isAuthenticated, role, email, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeLoanId, setActiveLoanIdState] = useState("");
+
+  useEffect(() => {
+    const match = pathname.match(
+      /^\/(?:lender\/review|borrower\/kfs|verify|borrower\/dashboard|audit|loans)\/([^/]+)/
+    );
+    if (match?.[1]) {
+      const decoded = decodeURIComponent(match[1]);
+      setActiveLoanId(decoded);
+      setActiveLoanIdState(decoded);
+    } else {
+      setActiveLoanIdState(getActiveLoanId());
+    }
+  }, [pathname]);
+
+  const loanPath = (prefix: string) =>
+    activeLoanId ? `${prefix}/${encodeURIComponent(activeLoanId)}` : "/lender/review";
 
   const navLinks = [
     { href: "/", label: "Overview" },
     { href: "/borrower/apply", label: "Apply" },
-    { href: "/lender/review/loan_001", label: "Lender Review" },
-    { href: "/borrower/kfs/loan_001", label: "KFS v1" },
-    { href: "/verify/loan_001", label: "3-Way Verify" },
-    { href: "/borrower/dashboard/loan_001", label: "Dashboard" },
-    { href: "/audit/loan_001", label: "Audit Chain" },
+    { href: loanPath("/lender/review"), label: "Lender Review" },
+    { href: loanPath("/borrower/kfs"), label: "KFS v1" },
+    { href: loanPath("/verify"), label: "3-Way Verify" },
+    { href: loanPath("/borrower/dashboard"), label: "Dashboard" },
+    { href: loanPath("/audit"), label: "Audit Chain" },
   ];
 
   const isActive = (href: string) => {
